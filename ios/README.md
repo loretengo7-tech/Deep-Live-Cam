@@ -1,34 +1,17 @@
-# iOS port — engineering plan
+# Deep-Live-Cam — iOS port
 
-This directory is the native iOS implementation track. The upstream desktop application remains intact.
+The native iOS app project is generated from the repository-root project.yml with XcodeGen. Its Swift package is in this directory.
 
-## Target
-- iPhone 12 (A14 Bionic), rear/front camera capture through AVFoundation.
-- Native SwiftUI interface; Core ML first for supported models, with Vision for face detection/landmarks where suitable.
-- Live face replacement driven by the user's selected source image or a user-provided character image.
-- Preserve detail and identity consistency; performance optimizations must be measured against image quality, not traded away blindly.
+## Build locally on macOS
+1. Install Xcode and XcodeGen.
+2. From the repository root run: xcodegen generate --spec project.yml
+3. Open DeepLiveCam.xcodeproj in Xcode and select DeepLiveCamApp, or build with xcodebuild for a generic iOS device.
+4. The GitHub Actions workflow attempts to produce an unsigned IPA artifact for sideload signing.
 
-## Porting rules
-1. Keep upstream desktop Python/PySide6 code and history unchanged.
-2. Do not bundle model weights until their individual licenses and redistribution rights are verified. The app must support user-authorized model acquisition and checksum validation.
-3. Do not assume the desktop ONNX models can be dropped into Core ML. Validate conversion, operator coverage, numerical parity, and device performance first.
-4. Use a staged pipeline: capture -> face detection/landmarks -> tracking -> aligned crop -> swap inference -> mask/blend -> preview/record.
-5. Reuse pixel buffers and preallocated tensors; avoid per-frame allocations and CPU/GPU copies.
-6. Detect less often and track between detections, but force re-detection after tracking confidence falls.
-7. Profile on physical A14 hardware. Measure end-to-end latency, sustained FPS, memory, thermal state, and quality (landmark alignment, identity similarity, temporal flicker).
-8. Keep quality-preserving defaults. Adaptive resolution/FPS may be offered as explicit performance modes; do not silently degrade output quality.
+## Current capability
+The app shell includes a native camera preview, bounded camera-frame scheduling, Vision face detection/landmarks, and a generic Core ML model loader. It is a camera/face-analysis prototype, not yet a functioning live face-swapper.
 
-## Initial feasibility gates
-- [ ] Confirm source repository revision and audit its complete live processing path.
-- [ ] Inventory detector, landmark, swapper, enhancer models and their licenses.
-- [ ] Export/convert each candidate model and compare outputs against the original ONNX pipeline.
-- [ ] Build a camera-only iOS shell and verify orientation, mirroring, frame pacing and thermal behavior on iPhone 12.
-- [ ] Integrate face detection and tracking before the swapper.
-- [ ] Integrate one legally usable swap model; benchmark quality and latency on-device.
-- [ ] Add recording/export only after the live preview is stable.
+## Remaining critical work
+The original ONNX swapper needs a verified iOS model conversion, exact face crop/affine alignment and normalization, output decoding, inverse warp, mask and color blending, then temporal-quality and sustained-performance tests on an actual iPhone 12. Model weights have separate licensing terms; they are not bundled here.
 
-## Current findings
-The upstream README describes a Python/PySide6 desktop application and an ONNX Runtime pipeline. It documents CoreML as an execution provider on Apple Silicon macOS, which is not proof of iOS compatibility or A14 performance. The iOS app therefore needs a native capture/UI layer and a validated on-device inference path.
-
-## Responsible use
-Use source images and likenesses only with permission. Clearly disclose synthetic face replacement when sharing recordings. Model licenses are separate from the AGPL-3.0 code license; check each model's terms before distribution or commercial use.
+Performance policy: keep source frames at camera resolution for final compositing, resize only model crops, reuse buffers, avoid inference backlogs, and do not enable lossy quantization or lower-quality enhancement defaults without side-by-side validation.
