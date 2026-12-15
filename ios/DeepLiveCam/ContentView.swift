@@ -38,6 +38,9 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 Toggle("Cambiar todas las caras", isOn: $model.manyFaces)
+                if model.hasEnhancer {
+                    Toggle("Mejorar cara (GPEN, más lento)", isOn: $model.enhance)
+                }
                 Text(model.status).font(.footnote).foregroundStyle(.secondary)
             }
             .padding()
@@ -87,7 +90,7 @@ struct ContentView: View {
                 Image(uiImage: frame).resizable().scaledToFit()
             }
             VStack(alignment: .trailing, spacing: 8) {
-                Text(String(format: "%.1f fps", model.fps))
+                Text(String(format: "%.1f fps", model.fps) + (model.timings.isEmpty ? "" : "  " + model.timings))
                     .font(.caption.monospacedDigit()).padding(6)
                     .background(.black.opacity(0.5)).foregroundStyle(.white).clipShape(Capsule())
                 Button { model.flipCamera() } label: {

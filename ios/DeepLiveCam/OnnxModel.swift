@@ -53,7 +53,9 @@ final class OnnxModel {
     private let session: OpaquePointer
     private let memInfo: OpaquePointer
 
-    init(resource: String) throws {
+    /// computeUnits: Core ML MLComputeUnits ("ALL", "CPUAndGPU", "CPUAndNeuralEngine")
+    /// or nil for plain CPU.
+    init(resource: String, computeUnits: String?) throws {
         name = resource
         guard let url = Bundle.main.url(forResource: resource, withExtension: "onnx", subdirectory: "Models")
             ?? Bundle.main.url(forResource: resource, withExtension: "onnx") else {
@@ -66,9 +68,9 @@ final class OnnxModel {
         defer { ort.ReleaseSessionOptions!(opts) }
         try check(ort.SetSessionGraphOptimizationLevel!(opts, ORT_ENABLE_ALL))
         try check(ort.SetIntraOpNumThreads!(opts, 2))
-        // If Core ML is unavailable the session simply runs on CPU.
-        _ = try? check(OrtSessionOptionsAppendExecutionProvider_CoreML(opts, UInt32(COREML_FLAG_CREATE_MLPROGRAM.rawValue)))
-
+        if let units = computeUnits {
+            OnnxModel.appendCoreML(opts, units: units)
+        }
         var s: OpaquePointer?
         try check(ort.CreateSession!(env, url.path, opts, &s))
         session = s!
@@ -92,6 +94,34 @@ final class OnnxModel {
         }
         inputNames = try names(ort.SessionGetInputCount!, ort.SessionGetInputName!)
         outputNames = try names(ort.SessionGetOutputCount!, ort.SessionGetOutputName!)
+    }
+
+    /// Same Core ML options the desktop app uses on Apple Silicon. Tries the
+    /// provider-options API first (with a compiled-model cache so later
+    /// launches skip the Core ML compile), then the legacy flags API.
+    private static func appendCoreML(_ opts: OpaquePointer?, units: String) {
+        let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("coreml", isDirectory: true)
+        try? FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
+        let base: [(String, String)] = [
+            ("ModelFormat", "MLProgram"),
+            ("MLComputeUnits", units),
+            ("RequireStaticInputShapes", "0"),
+            ("AllowLowPrecisionAccumulationOnGPU", "1"),
+        ]
+        for extra in [[("ModelCacheDirectory", cache.path)], []] {
+            let pairs = base + extra
+            let keys = pairs.map { strdup($0.0) }, values = pairs.map { strdup($0.1) }
+            defer { (keys + values).forEach { free($0) } }
+            let k: [UnsafePointer<CChar>?] = keys.map { $0.map { UnsafePointer($0) } }
+            let v: [UnsafePointer<CChar>?] = values.map { $0.map { UnsafePointer($0) } }
+            if (try? check(ort.SessionOptionsAppendExecutionProvider!(opts, "CoreML", k, v, pairs.count))) != nil {
+                return
+            }
+        }
+        var flags = COREML_FLAG_CREATE_MLPROGRAM.rawValue
+        if units == "CPUAndGPU" { flags |= COREML_FLAG_USE_CPU_AND_GPU.rawValue }
+        _ = try? check(OrtSessionOptionsAppendExecutionProvider_CoreML(opts, UInt32(flags)))
     }
 
     deinit {

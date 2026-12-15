@@ -10,9 +10,14 @@ final class AppModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSample
     @Published var sourceImage: UIImage?
     @Published var liveFrame: UIImage?
     @Published var fps: Double = 0
+    @Published var timings = ""
     @Published var manyFaces = false {
         didSet { let v = manyFaces; work.async { self.manyFacesSnapshot = v } }
     }
+    @Published var enhance = false {
+        didSet { let v = enhance; work.async { self.enhanceSnapshot = v } }
+    }
+    @Published var hasEnhancer = false
     @Published var useFrontCamera = true
     @Published var photoResult: UIImage?
     @Published var busy = false
@@ -22,13 +27,16 @@ final class AppModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSample
     private let session = AVCaptureSession()
     private var lastFrameTime = CACurrentMediaTime()
     private var manyFacesSnapshot = false
+    private var enhanceSnapshot = false
 
     func load() {
         work.async {
             do {
                 let e = try FaceSwapEngine()
                 self.engine = e
+                let canEnhance = e.hasEnhancer
                 DispatchQueue.main.async {
+                    self.hasEnhancer = canEnhance
                     self.ready = true
                     self.status = "Elegí una cara de origen"
                 }
@@ -57,12 +65,12 @@ final class AppModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSample
 
     func swapPhoto(_ image: UIImage) {
         busy = true
-        let many = manyFaces
+        let many = manyFaces, enh = enhance
         work.async {
             defer { DispatchQueue.main.async { self.busy = false } }
             guard let engine = self.engine, var img = BGRAImage(uiImage: image, maxSide: 2048) else { return }
             do {
-                let n = try engine.process(&img, manyFaces: many)
+                let n = try engine.process(&img, manyFaces: many, enhance: enh)
                 let out = img.uiImage()
                 DispatchQueue.main.async {
                     self.photoResult = out
@@ -125,9 +133,10 @@ final class AppModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSample
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         guard let pb = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         var frame = BGRAImage(pixelBuffer: pb)
+        var stages = ""
         if let engine = engine {
-            let many = manyFacesSnapshot
-            _ = try? engine.process(&frame, manyFaces: many)
+            _ = try? engine.process(&frame, manyFaces: manyFacesSnapshot, enhance: enhanceSnapshot)
+            stages = engine.lastTimings
         }
         let image = frame.uiImage()
         let now = CACurrentMediaTime()
@@ -135,6 +144,7 @@ final class AppModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSample
         lastFrameTime = now
         DispatchQueue.main.async {
             self.liveFrame = image
+            self.timings = stages
             self.fps = self.fps * 0.9 + instant * 0.1
         }
     }

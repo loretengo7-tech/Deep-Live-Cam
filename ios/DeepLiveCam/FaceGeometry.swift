@@ -40,6 +40,12 @@ struct Affine {
 
 enum ArcFace {
     /// insightface arcface_dst for 112x112 crops.
+    /// GPEN-BFR face template (normalised to 0...1), from _onnx_enhancer.py.
+    static let gpenTemplate: [Point2] = [
+        Point2(0.31556875, 0.4615741), Point2(0.68262291, 0.4615741), Point2(0.50009375, 0.6405054),
+        Point2(0.34947187, 0.8246919), Point2(0.65343645, 0.8246919),
+    ]
+
     static let template: [Point2] = [
         Point2(38.2946, 51.6963), Point2(73.5318, 51.5014), Point2(56.0252, 71.7366),
         Point2(41.5493, 92.3655), Point2(70.7299, 92.2041),
@@ -55,16 +61,19 @@ enum ArcFace {
     static func crop(_ img: BGRAImage, _ m: Affine, size: Int, mean: Float, std: Float) -> [Float] {
         let inv = m.inverse
         let plane = size * size
+        let k = 1 / std
         var out = [Float](repeating: 0, count: 3 * plane)
-        out.withUnsafeMutableBufferPointer { o in
-            for v in 0..<size {
-                for u in 0..<size {
-                    let (x, y) = inv.apply(Float(u), Float(v))
-                    let (r, g, b) = img.sample(x, y)
-                    let i = v * size + u
-                    o[i] = (r - mean) / std
-                    o[plane + i] = (g - mean) / std
-                    o[2 * plane + i] = (b - mean) / std
+        img.withSampler { s in
+            out.withUnsafeMutableBufferPointer { o in
+                for v in 0..<size {
+                    for u in 0..<size {
+                        let (x, y) = inv.apply(Float(u), Float(v))
+                        let (r, g, b) = s.rgb(x, y)
+                        let i = v * size + u
+                        o[i] = (r - mean) * k
+                        o[plane + i] = (g - mean) * k
+                        o[2 * plane + i] = (b - mean) * k
+                    }
                 }
             }
         }

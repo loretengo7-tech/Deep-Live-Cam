@@ -70,23 +70,32 @@ struct BGRAImage {
 
     func uiImage() -> UIImage? { cgImage().map { UIImage(cgImage: $0) } }
 
-    /// Bilinear sample with border replicate. Returns (r, g, b) in 0...255.
+    /// Runs body with a raw-pointer sampler (no per-pixel array overhead).
+    func withSampler<R>(_ body: (PixelSampler) throws -> R) rethrows -> R {
+        try pixels.withUnsafeBufferPointer { try body(PixelSampler(p: $0.baseAddress!, w: width, h: height)) }
+    }
+}
+
+struct PixelSampler {
+    let p: UnsafePointer<UInt8>
+    let w: Int
+    let h: Int
+
+    /// Bilinear sample with border replicate (cv2 pixel-centre convention).
+    /// Returns (r, g, b) in 0...255.
     @inline(__always)
-    func sample(_ x: Float, _ y: Float) -> (Float, Float, Float) {
-        let xc = min(max(x, 0), Float(width - 1))
-        let yc = min(max(y, 0), Float(height - 1))
+    func rgb(_ x: Float, _ y: Float) -> (Float, Float, Float) {
+        let xc = min(max(x, 0), Float(w - 1))
+        let yc = min(max(y, 0), Float(h - 1))
         let x0 = Int(xc), y0 = Int(yc)
-        let x1 = min(x0 + 1, width - 1), y1 = min(y0 + 1, height - 1)
+        let x1 = min(x0 + 1, w - 1), y1 = min(y0 + 1, h - 1)
         let fx = xc - Float(x0), fy = yc - Float(y0)
-        return pixels.withUnsafeBufferPointer { p in
-            let i00 = (y0 * width + x0) * 4, i01 = (y0 * width + x1) * 4
-            let i10 = (y1 * width + x0) * 4, i11 = (y1 * width + x1) * 4
-            @inline(__always) func ch(_ c: Int) -> Float {
-                let top = Float(p[i00 + c]) * (1 - fx) + Float(p[i01 + c]) * fx
-                let bot = Float(p[i10 + c]) * (1 - fx) + Float(p[i11 + c]) * fx
-                return top * (1 - fy) + bot * fy
-            }
-            return (ch(2), ch(1), ch(0))
+        let i00 = (y0 * w + x0) &* 4, i01 = (y0 * w + x1) &* 4
+        let i10 = (y1 * w + x0) &* 4, i11 = (y1 * w + x1) &* 4
+        let w00 = (1 - fx) * (1 - fy), w01 = fx * (1 - fy), w10 = (1 - fx) * fy, w11 = fx * fy
+        @inline(__always) func ch(_ c: Int) -> Float {
+            Float(p[i00 + c]) * w00 + Float(p[i01 + c]) * w01 + Float(p[i10 + c]) * w10 + Float(p[i11 + c]) * w11
         }
+        return (ch(2), ch(1), ch(0))
     }
 }

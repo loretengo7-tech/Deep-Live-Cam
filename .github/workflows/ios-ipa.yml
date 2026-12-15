@@ -21,8 +21,8 @@ jobs:
       - name: Cache models
         uses: actions/cache@v4
         with:
-          path: ios/Models
-          key: dlc-ios-models-v1-${{ hashFiles('ios/scripts/fetch_models.py') }}
+          path: ios/Models_raw
+          key: dlc-ios-models-raw-v2-${{ hashFiles('ios/scripts/fetch_models.py') }}
 
       - name: Download models and extract emap
         run: |

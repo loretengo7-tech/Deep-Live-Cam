@@ -5,3 +5,4 @@ Payload/
 *.xcodeproj/
 DeepLiveCam/Info.plist
 vendor/
+Models_raw/
