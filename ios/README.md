@@ -26,6 +26,7 @@ El IPA pesa unos 700 MB porque trae los modelos adentro. Requiere iOS 17 o más.
 ```bash
 python3 -m pip install onnx numpy
 python3 scripts/fetch_models.py Models
+python3 scripts/fetch_ort_pods.py 1.30.0 vendor
 brew install xcodegen && xcodegen generate && pod install
 open DeepLiveCam.xcworkspace
 ```

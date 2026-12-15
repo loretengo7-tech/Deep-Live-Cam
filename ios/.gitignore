@@ -7,3 +7,4 @@ DeepLiveCam/Info.plist
 Pods/
 Podfile.lock
 *.xcworkspace/
+vendor/

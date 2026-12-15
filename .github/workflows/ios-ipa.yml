@@ -36,6 +36,7 @@ jobs:
           brew install xcodegen
           cd ios && xcodegen generate
           which pod || sudo gem install cocoapods
+          python3 scripts/fetch_ort_pods.py 1.30.0 vendor
           pod install
 
       - name: Build (unsigned)

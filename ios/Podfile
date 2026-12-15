@@ -2,7 +2,8 @@ platform :ios, '17.0'
 
 target 'DeepLiveCam' do
   use_frameworks!
-  pod 'onnxruntime-objc', '~> 1.30.0'
+  pod 'onnxruntime-c', :podspec => 'vendor/onnxruntime-c.podspec.json'
+  pod 'onnxruntime-objc', :podspec => 'vendor/onnxruntime-objc.podspec.json'
 end
 
 post_install do |installer|
