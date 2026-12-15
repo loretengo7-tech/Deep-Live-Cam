@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>NSCameraUsageDescription</key>
+    <string>Deep Live Cam uses the camera for live face tracking and authorized character effects.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>Choose a character image or a face image you have permission to use.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Microphone access is used when recording video with audio.</string>
+</dict>
+</plist>
