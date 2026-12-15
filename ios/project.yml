@@ -12,6 +12,12 @@ targets:
       - path: Models
         type: folder
         buildPhase: resources
+    dependencies:
+      - framework: vendor/onnxruntime.xcframework
+        embed: false
+      - sdk: CoreML.framework
+      - sdk: Accelerate.framework
+      - sdk: libc++.tbd
     info:
       path: DeepLiveCam/Info.plist
       properties:
@@ -32,4 +38,5 @@ targets:
         CODE_SIGNING_ALLOWED: "NO"
         CODE_SIGNING_REQUIRED: "NO"
         SWIFT_OPTIMIZATION_LEVEL: "-O"
+        SWIFT_OBJC_BRIDGING_HEADER: DeepLiveCam/BridgingHeader.h
     scheme: {}

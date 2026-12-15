@@ -1,6 +1,6 @@
 # Deep Live Cam para iOS (experimental)
 
-Port nativo (Swift + SwiftUI) del pipeline de escritorio. Usa los mismos modelos ONNX con ONNX Runtime (pod `onnxruntime-objc`) y el execution provider de Core ML (Neural Engine/GPU, con CPU de respaldo):
+Port nativo (Swift + SwiftUI) del pipeline de escritorio. Usa los mismos modelos ONNX con ONNX Runtime (API de C, `onnxruntime.xcframework` del paquete NuGet oficial) y el execution provider de Core ML (Neural Engine/GPU, con CPU de respaldo):
 
 | Paso | Escritorio (Python) | iOS (Swift) |
 |---|---|---|
@@ -26,9 +26,10 @@ El IPA pesa unos 700 MB porque trae los modelos adentro. Requiere iOS 17 o más.
 ```bash
 python3 -m pip install onnx numpy
 python3 scripts/fetch_models.py Models
-python3 scripts/fetch_ort_pods.py 1.30.0 vendor
-brew install xcodegen && xcodegen generate && pod install
-open DeepLiveCam.xcworkspace
+# Bajá microsoft.ml.onnxruntime 1.23.0 de NuGet y descomprimí
+# runtimes/ios/native/onnxruntime.xcframework.zip en vendor/
+brew install xcodegen && xcodegen generate
+open DeepLiveCam.xcodeproj
 ```
 
 ## Licencias

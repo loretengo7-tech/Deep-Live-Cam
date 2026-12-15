@@ -1,6 +1,5 @@
 import Accelerate
 import Foundation
-import onnxruntime_objc
 
 struct DetectedFace {
     var box: CGRect
@@ -13,7 +12,6 @@ struct DetectedFace {
 /// inswapper_128, paste-back with a feathered mask). Not thread safe: call
 /// it from one serial queue.
 final class FaceSwapEngine {
-    private let env: ORTEnv
     private let detector: OnnxModel
     private let recognizer: OnnxModel
     private let swapper: OnnxModel
@@ -25,10 +23,9 @@ final class FaceSwapEngine {
     var nmsThreshold: Float = 0.4
 
     init() throws {
-        env = try ORTEnv(loggingLevel: .warning)
-        detector = try OnnxModel(env: env, resource: "det_10g")
-        recognizer = try OnnxModel(env: env, resource: "w600k_r50")
-        swapper = try OnnxModel(env: env, resource: "inswapper_128")
+        detector = try OnnxModel(resource: "det_10g")
+        recognizer = try OnnxModel(resource: "w600k_r50")
+        swapper = try OnnxModel(resource: "inswapper_128")
         guard let url = Bundle.main.url(forResource: "emap", withExtension: "bin", subdirectory: "Models")
             ?? Bundle.main.url(forResource: "emap", withExtension: "bin") else {
             throw EngineError.missingModel("emap.bin")

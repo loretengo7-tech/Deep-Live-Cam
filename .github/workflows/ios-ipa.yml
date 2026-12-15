@@ -31,19 +31,27 @@ jobs:
           /tmp/venv/bin/python ios/scripts/fetch_models.py ios/Models
           ls -la ios/Models
 
-      - name: Generate Xcode project and install pods
+      - name: Fetch ONNX Runtime xcframework (NuGet)
         run: |
-          brew install xcodegen
-          cd ios && xcodegen generate
-          which pod || sudo gem install cocoapods
-          python3 scripts/fetch_ort_pods.py 1.30.0 vendor
-          pod install
+          cd ios
+          ORT=1.23.0
+          curl -fsSL --retry 3 -o /tmp/ort.nupkg "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/$ORT/microsoft.ml.onnxruntime.$ORT.nupkg"
+          unzip -oq /tmp/ort.nupkg runtimes/ios/native/onnxruntime.xcframework.zip -d /tmp/ort
+          mkdir -p vendor && unzip -oq /tmp/ort/runtimes/ios/native/onnxruntime.xcframework.zip -d vendor
+          ls vendor/onnxruntime.xcframework
+
+      - name: Generate Xcode project
+        run: |
+          curl -fsSL --retry 3 -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -oq /tmp/xcodegen.zip -d /tmp/xcodegen
+          cd ios && /tmp/xcodegen/xcodegen/bin/xcodegen generate
+
 
       - name: Build (unsigned)
         run: |
           cd ios
           xcodebuild \
-            -workspace DeepLiveCam.xcworkspace \
+            -project DeepLiveCam.xcodeproj \
             -scheme DeepLiveCam \
             -configuration Release \
             -sdk iphoneos \
