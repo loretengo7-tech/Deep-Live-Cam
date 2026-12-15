@@ -3,10 +3,6 @@ options:
   bundleIdPrefix: com.deeplivecam
   deploymentTarget:
     iOS: "17.0"
-packages:
-  onnxruntime:
-    url: https://github.com/microsoft/onnxruntime-swift-package-manager
-    from: 1.20.0
 targets:
   DeepLiveCam:
     type: application
@@ -16,9 +12,6 @@ targets:
       - path: Models
         type: folder
         buildPhase: resources
-    dependencies:
-      - package: onnxruntime
-        product: onnxruntime
     info:
       path: DeepLiveCam/Info.plist
       properties:

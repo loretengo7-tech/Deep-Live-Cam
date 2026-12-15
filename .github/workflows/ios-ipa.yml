@@ -31,16 +31,18 @@ jobs:
           /tmp/venv/bin/python ios/scripts/fetch_models.py ios/Models
           ls -la ios/Models
 
-      - name: Generate Xcode project
+      - name: Generate Xcode project and install pods
         run: |
           brew install xcodegen
           cd ios && xcodegen generate
+          which pod || sudo gem install cocoapods
+          pod install
 
       - name: Build (unsigned)
         run: |
           cd ios
           xcodebuild \
-            -project DeepLiveCam.xcodeproj \
+            -workspace DeepLiveCam.xcworkspace \
             -scheme DeepLiveCam \
             -configuration Release \
             -sdk iphoneos \

@@ -1,6 +1,6 @@
 import Accelerate
 import Foundation
-import OnnxRuntimeBindings
+import onnxruntime_objc
 
 struct DetectedFace {
     var box: CGRect

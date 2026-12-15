@@ -1,5 +1,5 @@
 import Foundation
-import OnnxRuntimeBindings
+import onnxruntime_objc
 
 enum EngineError: LocalizedError {
     case missingModel(String)
