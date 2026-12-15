@@ -1,0 +1,30 @@
+name: DeepLiveCam
+options:
+  bundleIdPrefix: com.loretengo7
+  deploymentTarget:
+    iOS: "16.0"
+packages:
+  DeepLiveCamCamera:
+    path: ios
+targets:
+  DeepLiveCamApp:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: ios/App
+        excludes:
+          - Info.plist
+    info:
+      path: ios/App/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.loretengo7.deeplivecam
+        PRODUCT_NAME: DeepLiveCam
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+    dependencies:
+      - package: DeepLiveCamCamera
+        product: DeepLiveCamCamera
