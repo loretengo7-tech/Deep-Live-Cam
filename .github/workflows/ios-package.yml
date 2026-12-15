@@ -1,0 +1,24 @@
+name: iOS package validation
+
+on:
+  push:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-package.yml"
+  pull_request:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-package.yml"
+  workflow_dispatch:
+
+jobs:
+  build-swift-package:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Swift package
+        working-directory: ios
+        run: swift package describe
+      - name: Build package for iOS Simulator
+        working-directory: ios
+        run: xcodebuild -scheme DeepLiveCamCamera -destination 'generic/platform=iOS Simulator' build
