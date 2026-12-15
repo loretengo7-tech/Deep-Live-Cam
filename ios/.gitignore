@@ -1,0 +1,6 @@
+Models/
+build/
+Payload/
+*.ipa
+*.xcodeproj/
+DeepLiveCam/Info.plist

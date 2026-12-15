@@ -1,0 +1,42 @@
+name: DeepLiveCam
+options:
+  bundleIdPrefix: com.deeplivecam
+  deploymentTarget:
+    iOS: "17.0"
+packages:
+  onnxruntime:
+    url: https://github.com/microsoft/onnxruntime-swift-package-manager
+    from: 1.20.0
+targets:
+  DeepLiveCam:
+    type: application
+    platform: iOS
+    sources:
+      - path: DeepLiveCam
+      - path: Models
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: onnxruntime
+        product: onnxruntime
+    info:
+      path: DeepLiveCam/Info.plist
+      properties:
+        CFBundleDisplayName: Deep Live Cam
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        UIApplicationSupportsIndirectInputEvents: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait]
+        NSCameraUsageDescription: La cámara se usa para el swap en vivo. Las imágenes no salen del dispositivo.
+        NSPhotoLibraryAddUsageDescription: Para guardar las fotos procesadas en tu galería.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.deeplivecam.ios
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        SWIFT_OPTIMIZATION_LEVEL: "-O"
+    scheme: {}

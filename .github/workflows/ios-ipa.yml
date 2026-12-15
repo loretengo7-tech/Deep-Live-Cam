@@ -1,0 +1,68 @@
+name: iOS unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-ipa.yml"
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache models
+        uses: actions/cache@v4
+        with:
+          path: ios/Models
+          key: dlc-ios-models-v1-${{ hashFiles('ios/scripts/fetch_models.py') }}
+
+      - name: Download models and extract emap
+        run: |
+          python3 -m pip install --quiet onnx numpy
+          python3 ios/scripts/fetch_models.py ios/Models
+          ls -la ios/Models
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+
+      - name: Build (unsigned)
+        run: |
+          cd ios
+          xcodebuild \
+            -project DeepLiveCam.xcodeproj \
+            -scheme DeepLiveCam \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tee build.log | grep -E "error|warning: unre|BUILD" || true
+          test -d build/Build/Products/Release-iphoneos/DeepLiveCam.app
+
+      - name: Package IPA
+        run: |
+          cd ios
+          rm -rf Payload && mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/DeepLiveCam.app Payload/
+          zip -qry DeepLiveCam-unsigned.ipa Payload
+          ls -lh DeepLiveCam-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeepLiveCam-unsigned-ipa
+          path: ios/DeepLiveCam-unsigned.ipa
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: ios/build.log
