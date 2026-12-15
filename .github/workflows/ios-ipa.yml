@@ -58,8 +58,8 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build | tee build.log | grep -E "error|warning: unre|BUILD" || true
-          test -d build/Build/Products/Release-iphoneos/DeepLiveCam.app
+            build > build.log 2>&1 || { grep -E "error:" build.log | sort -u; tail -30 build.log; exit 1; }
+          grep -E "\*\* BUILD SUCCEEDED \*\*" build.log
 
       - name: Package IPA
         run: |

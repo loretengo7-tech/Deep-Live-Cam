@@ -18,17 +18,19 @@ struct BGRAImage {
     init(pixelBuffer pb: CVPixelBuffer) {
         CVPixelBufferLockBaseAddress(pb, .readOnly)
         defer { CVPixelBufferUnlockBaseAddress(pb, .readOnly) }
-        width = CVPixelBufferGetWidth(pb)
-        height = CVPixelBufferGetHeight(pb)
+        let w = CVPixelBufferGetWidth(pb)
+        let h = CVPixelBufferGetHeight(pb)
         let rowBytes = CVPixelBufferGetBytesPerRow(pb)
         let base = CVPixelBufferGetBaseAddress(pb)!.assumingMemoryBound(to: UInt8.self)
-        var out = [UInt8](repeating: 0, count: width * height * 4)
-        let w4 = width * 4
+        var out = [UInt8](repeating: 0, count: w * h * 4)
+        let w4 = w * 4
         out.withUnsafeMutableBufferPointer { dst in
-            for y in 0..<height {
+            for y in 0..<h {
                 memcpy(dst.baseAddress! + y * w4, base + y * rowBytes, w4)
             }
         }
+        width = w
+        height = h
         pixels = out
     }
 
