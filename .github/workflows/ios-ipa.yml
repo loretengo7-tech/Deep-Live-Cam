@@ -26,8 +26,9 @@ jobs:
 
       - name: Download models and extract emap
         run: |
-          python3 -m pip install --quiet onnx numpy
-          python3 ios/scripts/fetch_models.py ios/Models
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install --quiet onnx numpy
+          /tmp/venv/bin/python ios/scripts/fetch_models.py ios/Models
           ls -la ios/Models
 
       - name: Generate Xcode project
